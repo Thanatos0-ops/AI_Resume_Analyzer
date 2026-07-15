@@ -1,0 +1,16 @@
+fastapi
+uvicorn
+requests
+
+langchain
+langchain-core
+langchain-community
+langchain-google-genai
+
+pydantic
+
+python-dotenv
+
+pypdf
+
+python-multipart
