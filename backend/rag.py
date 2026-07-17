@@ -1,7 +1,8 @@
 from pathlib import Path
-from config import UPLOAD_DIR
-from llm import get_llm
-from ingestion import load_document, clean_document, split_document_chunking
+from backend.resume import save_path
+from backend.config import UPLOAD_DIR
+from backend.llm import get_llm
+from backend.ingestion import load_document, clean_document, split_document_chunking
 
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
@@ -22,13 +23,13 @@ def prepare_resume(file_path: str):
     
     return chunks
 
-def analyze():
+def analyze(file_path: str):
 
     parser = JsonOutputParser()
 
     model = get_llm()
 
-    resume_text = prepare_resume(Path(UPLOAD_DIR / "Resume.pdf"))
+    resume_text = prepare_resume(file_path)
 
     prompt = PromptTemplate(
         template= """

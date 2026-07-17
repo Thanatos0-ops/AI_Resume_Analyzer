@@ -1,5 +1,5 @@
 from pathlib import Path
-from config import UPLOAD_DIR
+from backend.config import UPLOAD_DIR
 
 from langchain_community.document_loaders import PyPDFLoader, Docx2txtLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -24,7 +24,7 @@ def load_document(file_path: str) -> list:
 
 def clean_document(documents: list) -> str:
 
-    if not document:
+    if not documents:
         raise ValueError("No content extracted from document")
 
     document = "\n\n".join(doc.page_content for doc in documents)
