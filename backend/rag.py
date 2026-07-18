@@ -1,8 +1,7 @@
 from pathlib import Path
-from backend.resume import save_path
-from backend.config import UPLOAD_DIR
 from backend.llm import get_llm
 from backend.ingestion import load_document, clean_document, split_document_chunking
+from backend.response_model import JobMatchResult
 
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
@@ -23,9 +22,9 @@ def prepare_resume(file_path: str):
     
     return chunks
 
-def analyze(file_path: str):
+def analyze(file_path: str, job_description: str):
 
-    parser = JsonOutputParser()
+    parser = JsonOutputParser(pydantic_object=JobMatchResult)
 
     model = get_llm()
 
@@ -33,58 +32,25 @@ def analyze(file_path: str):
 
     prompt = PromptTemplate(
         template= """
-You are an AI resume analyzer. Analyze the resume provided below and return the result as valid JSON only.
-
-Do not include any explanations, markdown, or extra text.
-Do not make up information. If something is missing, use an empty string or empty array.
-
-Extract:
-- Candidate information
-- Education
-- Work experience
-- Projects
-- Technical skills
-- Certifications
-- Strengths
-- Weaknesses
-- Overall resume feedback
-
-Use this JSON format:
-
-{{
-  "name": "",
-  "contact": {{
-    "email": "",
-    "phone": "",
-    "location": ""
-  }},
-  "education": [],
-  "experience": [],
-  "projects": [],
-  "skills": [],
-  "certifications": [],
-  "strengths": [],
-  "weaknesses": [],
-  "feedback": ""
-}}
+    You are an expert AI recruiter and resume matcher. Compare the candidate's resume with the job description provided below.
+Extract and evaluate the skills, ATS score, and general fit. Return your assessment in the requested JSON format only.
+Job Description:
+{job_description}
 
 Resume:
 {resume_text}
 
-Format Instruction:
+Format Instructions:
 {format_instruction}
 """,
-    input_variables=['resume_text'],
+    input_variables=['resume_text', 'job_description'],
     partial_variables={'format_instruction': parser.get_format_instructions()}
     )
 
     chain = prompt | model | parser
 
-    return chain.invoke({"resume_text" : resume_text})
-
-
-if __name__ == "__main__":
-
-    result =  analyze()
-    print(result)
+    return chain.invoke({
+        "resume_text" : resume_text,
+        "job_description": job_description
+        })
 

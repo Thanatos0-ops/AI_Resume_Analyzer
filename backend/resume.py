@@ -1,7 +1,7 @@
 from pathlib import Path
 import uuid
 
-from fastapi import FastAPI, APIRouter, File, HTTPException, UploadFile, Request, Response, Depends
+from fastapi import FastAPI, APIRouter, File, HTTPException, Query, UploadFile, Request, Response, Depends
 from fastapi.responses import JSONResponse
 
 from sqlalchemy.orm import Session
@@ -10,7 +10,8 @@ from backend.config import UPLOAD_DIR, COOKIE_NAME
 from backend.database import get_db
 from backend.models import User, Resume
 from backend.dependencies import get_or_create_user
-
+from backend.request_model import MatchRequest
+from backend.rag import analyze
 
 router = APIRouter()
 
@@ -22,9 +23,16 @@ ALLOWED_TYPES = {
 
 
 @router.post("/upload")
-async def upload_document(request: Request, response: Response, file: UploadFile = File(...), db: Session = Depends(get_db)):
+async def upload_document(request: Request, response: Response, file: UploadFile = File(...), user_id: str = Query(default=None), db: Session = Depends(get_db)):
 
-    user_id = get_or_create_user(request=request, response=response, db=db)
+    if not user_id:
+        user_id = get_or_create_user(request=request, response=response, db=db)
+    else:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            user = User(id=user_id)
+            db.add(user)
+            db.commit()
 
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(
@@ -76,10 +84,20 @@ async def upload_document(request: Request, response: Response, file: UploadFile
 
 
 
-@router.post("/description")
-async def job_description(job: str):
+@router.post("/resumes/{resume_id}/match")
+async def match_resume(resume_id: int, payload: MatchRequest, db: Session = Depends(get_db)):
+
+    resume = db.query(Resume).filter(Resume.id == resume_id).first()
+
+    if not resume:
+        raise HTTPException(status_code=404, detail="No resume found with this ID.")
+
+    try:
+        match = analyze(resume.filepath, payload.job_description)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"LLM Match Analysis failed: {str(e)}")
 
     return {
-        "message": "Job description recieved",
-        "description": job
+        "status": "ok",
+        "match": match
     }

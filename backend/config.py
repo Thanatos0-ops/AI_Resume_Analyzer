@@ -14,6 +14,7 @@ COOKIE_NAME = "resume_user"
 
 DATABASE_URL = "sqlite:///./resume.db"
 
+
 load_dotenv(ROOT_DIR / ".env")
 
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
